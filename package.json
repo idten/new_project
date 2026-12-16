@@ -1,0 +1,21 @@
+{
+  "name": "meal-roulette",
+  "version": "1.0.0",
+  "private": true,
+  "description": "식단 룰렛: 돌림판으로 오늘 먹을 메뉴를 골라 주는 단일 HTML 페이지",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . && html-validate index.html",
+    "build": "node scripts/build.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "verify": "npm run lint && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-html": "^8.2.1",
+    "globals": "^17.15.0",
+    "html-validate": "^11.29.0",
+    "jsdom": "^31.3.0"
+  }
+}

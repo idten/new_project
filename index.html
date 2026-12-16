@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>식단 룰렛</title>
+<meta name="claude:search" content="식단 룰렛은 원형 돌림판을 돌려 오늘 먹을 한 끼 메뉴를 무작위로 골라 주는 페이지입니다. 한식, 중식, 일식, 양식, 분식, 아시안 카테고리를 골라 돌리고, 최근에 먹은 메뉴는 빼고 뽑을 수 있으며, 메뉴를 직접 추가하거나 지울 수 있습니다. 크림색 바탕에 토마토, 머스터드, 바질 색 돌림판이 있는 점심 메뉴 추천기이자 메뉴 뽑기, 랜덤 룰렛입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;800&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf1df,#1d1511);--bg2:light-dark(#f3e2c4,#261b15);
+--ink:light-dark(#2b1b12,#f7ead6);--mut:light-dark(#6e5646,#c9b39b);
+--card:light-dark(#fffaf1,#2c2019);--line:light-dark(#e3cba6,#4a372b);
+--head:light-dark(#e5432d,#a92e1c);--rim:light-dark(#3a2418,#4b3427);
+--tom:#e5432d;--mus:#f2b231;--bas:#3d7d46}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin-inline:auto}
+h1,h2,h3,.rn,summary{font-family:Jua,"Gothic A1",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+
+.top{background:var(--head);color:#fff;padding-block:clamp(20px,3vw,34px)}
+.top h1{font-size:clamp(36px,5vw,52px)}
+.top p{margin:8px 0 0;font-size:16px}
+
+.stage{display:grid;gap:clamp(24px,4vw,48px);grid-template-columns:minmax(0,1fr);align-items:center}
+@media(min-width:820px){.stage{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.wrap{position:relative;width:min(100%,540px);margin-inline:auto}
+#wheel{display:block;width:100%;height:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rim{fill:var(--rim)}.dot{fill:var(--mus)}
+.ptr{fill:var(--tom);stroke:var(--bg);stroke-width:2.5;stroke-linejoin:round}
+#slices path{stroke:var(--rim);stroke-width:.8}
+#slices text{font-family:"Gothic A1",sans-serif;font-weight:800}
+.empty{fill:var(--line)}.emptyt{fill:var(--mut);font:700 10px "Gothic A1",sans-serif}
+#hl{fill:none;stroke:#fff;stroke-width:2.6;stroke-linejoin:round}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:25%;aspect-ratio:1;min-width:64px;border-radius:50%;border:4px solid var(--mus);background:var(--rim);color:var(--mus);font-family:Jua,sans-serif;font-size:clamp(18px,3.2vw,26px);cursor:pointer}
+.hub:hover:not(:disabled){background:var(--tom);color:#fff}
+.hub:disabled{cursor:default;opacity:.6}
+
+.result{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:clamp(18px,3vw,28px);min-height:220px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px;color:var(--mut);font-weight:700}
+.badge{background:var(--mus);color:#2b1b12;border-radius:999px;padding:2px 12px}
+.rn{font-size:clamp(38px,5vw,52px)}
+.rn.idle{color:var(--mut)}
+.desc{margin:12px 0 0;max-width:34em}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.ok{margin:0;font-weight:700;color:var(--bas);flex-basis:100%}
+:root[data-theme=dark] .ok{color:#8cc58f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ok{color:#8cc58f}}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:700}
+.btn.pri{background:var(--tom);border-color:var(--tom);color:#fff}
+.btn:hover{filter:brightness(1.05)}
+
+.panel{margin-top:26px;display:grid;gap:20px}
+.panel h2{font-family:"Gothic A1",sans-serif;font-weight:800;font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.panel h2 span{font-weight:400;color:var(--mut);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{font-size:13px;font-weight:400;opacity:.75;margin-left:4px}
+.chip.rc{border-color:var(--tom)}
+.chip.rc span{margin-left:6px;color:var(--tom)}
+.link{min-height:44px;border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;padding:0 6px}
+.hint{margin:0;color:var(--mut);font-size:15px}
+body.busy .panel,body.busy .mg{opacity:.55;pointer-events:none}
+
+.mg{background:var(--bg2)}
+.mg h2{font-size:clamp(28px,4vw,38px)}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:end;margin:18px 0 8px}
+.form label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.form input,.form select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);width:100%}
+.msg{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font-weight:700}
+.msg.err{color:var(--tom)}
+.groups{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));margin-top:10px}
+.groups h3{font-size:22px;margin:0 0 10px}
+.groups h3 span{font-family:"Gothic A1",sans-serif;font-size:14px;color:var(--mut);margin-left:6px}
+.tag{display:inline-flex;align-items:center;min-height:44px;padding-left:14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700}
+.del{width:40px;height:44px;border:0;border-radius:999px;background:none;color:var(--mut);cursor:pointer;font-size:15px}
+.del:hover{color:var(--tom)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:26px}
+.note{margin:0;font-size:14px;color:var(--mut);max-width:62em}
+#rconf{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+  <h1>식단 룰렛</h1>
+  <p>카테고리를 고르고 돌리면 오늘 먹을 한 끼를 골라 드려요.</p>
+</div></header>
+
+<main class="band"><div class="in stage">
+  <div class="wrap">
+    <svg id="wheel" viewBox="-116 -116 232 232" role="img" aria-label="메뉴 돌림판">
+      <circle class="rim" r="111"/>
+      <g id="dots"></g>
+      <g id="rot"><g id="slices"></g><path id="hl" d=""/></g>
+      <path class="ptr" d="M-12 -114 L12 -114 L0 -87 Z"/>
+    </svg>
+    <button id="spin" class="hub" type="button">돌리기</button>
+  </div>
+
+  <div>
+    <section id="result" class="result" aria-live="polite"></section>
+    <div class="panel">
+      <section>
+        <h2>카테고리 <span id="cnt"></span></h2>
+        <div id="cats" class="chips"></div>
+      </section>
+      <section>
+        <h2>최근 먹은 메뉴 빼기</h2>
+        <div id="excl" class="chips"></div>
+      </section>
+      <section>
+        <h2>지금 빠지는 메뉴</h2>
+        <div id="recent" class="chips"></div>
+      </section>
+    </div>
+  </div>
+</div></main>
+
+<section class="band mg"><div class="in">
+  <h2>메뉴 관리 <span id="mcount" style="font-family:'Gothic A1',sans-serif;font-size:16px;color:var(--mut)"></span></h2>
+  <form id="addForm" class="form" autocomplete="off">
+    <label>메뉴 이름<input id="fName" maxlength="20" placeholder="예: 부대찌개" required></label>
+    <label>카테고리<select id="fCat"></select></label>
+    <label>칼로리 (선택)<input id="fKcal" type="number" inputmode="numeric" min="1" max="4999" placeholder="kcal"></label>
+    <label>한 줄 설명 (선택)<input id="fDesc" maxlength="40" placeholder="어떤 메뉴인지 짧게"></label>
+    <button class="btn pri" type="submit">메뉴 추가</button>
+  </form>
+  <p id="mstatus" class="msg" aria-live="polite"></p>
+  <div id="groups" class="groups"></div>
+  <div class="foot">
+    <p class="note">칼로리는 1인분 대략값이에요. 찌개·볶음처럼 밥이 따로 나오는 메뉴는 공깃밥(약 300kcal)을 뺀 값이에요. 메뉴와 기록은 이 브라우저에만 저장돼요.</p>
+    <div id="rconf"><button id="reset" class="btn" type="button">기본 메뉴로 되돌리기</button></div>
+  </div>
+</div></section>
+
+<script>
+{
+const CATS=['한식','중식','일식','양식','분식','아시안'];
+const RAW=[
+['한식','김치찌개',300,'잘 익은 김치에 돼지고기를 넣고 끓인 얼큰한 찌개'],
+['한식','된장찌개',220,'두부, 애호박, 감자가 들어간 구수한 찌개'],
+['한식','제육볶음',520,'고추장 양념에 볶은 매콤달콤한 돼지고기'],
+['한식','비빔밥',600,'나물과 고추장, 달걀을 넣고 비벼 먹는 밥'],
+['한식','불고기',450,'간장 양념에 재운 소고기를 달큰하게 구운 요리'],
+['한식','순두부찌개',280,'몽글몽글한 순두부에 해물과 고춧가루를 넣은 찌개'],
+['한식','삼계탕',900,'닭 한 마리에 찹쌀, 인삼, 대추를 넣고 푹 고은 보양식'],
+['한식','물냉면',550,'시원한 육수에 메밀면을 말아 먹는 냉면'],
+['중식','짜장면',750,'춘장 소스에 양파와 돼지고기를 볶아 올린 면'],
+['중식','짬뽕',700,'해물과 채소를 넣은 얼큰하고 칼칼한 국물 면'],
+['중식','탕수육',650,'바삭하게 튀긴 돼지고기에 새콤달콤한 소스'],
+['중식','마파두부밥',650,'두반장으로 볶은 매콤한 두부를 밥 위에 올린 요리'],
+['중식','볶음밥',700,'센 불에 달걀과 채소를 볶은 고슬고슬한 밥'],
+['중식','마라탕',650,'얼얼한 마라 국물에 재료를 골라 넣어 끓인 탕'],
+['중식','깐풍기',700,'튀긴 닭에 매콤달콤한 간장 소스를 버무린 요리'],
+['일식','초밥',500,'생선과 새우 등을 올린 초밥 10피스'],
+['일식','돈카츠',800,'두툼한 돼지고기를 바삭하게 튀긴 커틀릿'],
+['일식','라멘',750,'진한 돼지뼈 육수에 차슈를 올린 일본식 라면'],
+['일식','규동',700,'달큰하게 조린 소고기와 양파를 올린 덮밥'],
+['일식','우동',450,'쫄깃한 굵은 면을 가쓰오 국물에 말아 낸 면'],
+['일식','가츠동',900,'돈카츠를 달걀과 함께 조려 밥 위에 올린 덮밥'],
+['일식','연어덮밥',600,'생연어를 듬뿍 올리고 간장 소스를 곁들인 덮밥'],
+['양식','까르보나라',800,'베이컨과 치즈, 크림이 어우러진 꾸덕한 파스타'],
+['양식','토마토 파스타',600,'토마토소스에 마늘과 바질 향을 더한 파스타'],
+['양식','햄버거',750,'두툼한 패티와 치즈, 채소를 번에 끼운 버거'],
+['양식','피자',550,'치즈가 늘어나는 피자 두 조각'],
+['양식','리조또',650,'버섯과 크림으로 부드럽게 익힌 쌀 요리'],
+['양식','스테이크',600,'겉은 바삭하게, 속은 촉촉하게 구운 소고기'],
+['양식','치킨 샐러드',350,'구운 닭가슴살과 채소를 듬뿍 담은 가벼운 한 끼'],
+['분식','떡볶이',500,'고추장 소스에 쫄깃한 떡과 어묵을 졸인 분식'],
+['분식','김밥',450,'단무지, 시금치, 달걀을 넣고 만 김밥 한 줄'],
+['분식','라볶이',600,'떡볶이에 라면 사리를 더한 분식'],
+['분식','순대',400,'당면과 선지를 채워 찐 순대 1인분'],
+['분식','쫄면',550,'쫄깃한 면에 새콤매콤한 초고추장을 비빈 면'],
+['분식','라면',500,'꼬들하게 끓여 달걀을 하나 푼 라면'],
+['분식','오므라이스',700,'볶음밥을 부드러운 달걀로 감싼 요리'],
+['아시안','쌀국수',450,'소고기 육수에 얇은 쌀면을 말아 낸 베트남 국수'],
+['아시안','팟타이',650,'새우와 숙주를 넣고 새콤달콤하게 볶은 태국식 쌀국수'],
+['아시안','분짜',550,'숯불 돼지고기와 쌀국수를 새콤한 소스에 찍어 먹는 요리'],
+['아시안','나시고렝',700,'달콤한 간장으로 볶은 인도네시아식 볶음밥'],
+['아시안','카레라이스',700,'채소와 고기를 넣고 끓인 걸쭉한 카레를 밥 위에'],
+['아시안','반미',500,'바삭한 바게트에 고기와 채소 절임을 넣은 샌드위치']
+];
+const DEFAULTS=RAW.map(([cat,name,kcal,desc],i)=>({id:'d'+(i+1),name,cat,kcal,desc}));
+const EXCL=[0,1,3,5,7];
+const K={menus:'mealRoulette.menus.v1',recent:'mealRoulette.recent.v1',prefs:'mealRoulette.prefs.v1'};
+const PAL=[['#e5432d','#fff'],['#f2b231','#2b1b12'],['#3d7d46','#fff'],['#f5a37f','#2b1b12']];
+const R=100;
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const norm=s=>s.replace(/\s+/g,'').toLowerCase();
+const newId=()=>'c'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+const toKcal=v=>{if(v===null||v===undefined||v==='')return null;const n=Math.round(+v);return Number.isFinite(n)&&n>0&&n<5000?n:null};
+const rand=()=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}catch(e){return Math.random()}};
+const clean=m=>m&&typeof m.name==='string'&&m.name.trim()&&CATS.includes(m.cat)
+  ?{id:String(m.id||newId()),name:m.name.trim().slice(0,20),cat:m.cat,kcal:toKcal(m.kcal),desc:typeof m.desc==='string'?m.desc.slice(0,60):''}:null;
+
+let menus=load(K.menus,null);
+menus=Array.isArray(menus)?menus.map(clean).filter(Boolean):DEFAULTS.map(m=>({...m}));
+let recent=load(K.recent,[]);
+recent=Array.isArray(recent)?recent.filter(r=>r&&typeof r.id==='string'&&typeof r.name==='string').slice(0,20):[];
+let prefs=load(K.prefs,{});
+prefs={cats:Array.isArray(prefs?.cats)?CATS.filter(c=>prefs.cats.includes(c)):[...CATS],excludeN:EXCL.includes(prefs?.excludeN)?prefs.excludeN:3};
+
+let rot=0,spinning=false,wheelItems=[],pick=null,confirmed=false,lastDel=null;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const rotG=$('#rot');
+
+function candidates(){
+  const ex=new Set(recent.slice(0,prefs.excludeN).map(r=>r.id));
+  return menus.filter(m=>prefs.cats.includes(m.cat)&&!ex.has(m.id));
+}
+const pt=(r,deg)=>{const a=deg*Math.PI/180;return[+(r*Math.sin(a)).toFixed(3),+(-r*Math.cos(a)).toFixed(3)]};
+function slicePath(i,n){
+  if(n===1)return`M0 ${-R}A${R} ${R} 0 1 1 0 ${R}A${R} ${R} 0 1 1 0 ${-R}Z`;
+  const s=360/n,[x0,y0]=pt(R,i*s),[x1,y1]=pt(R,(i+1)*s);
+  return`M0 0L${x0} ${y0}A${R} ${R} 0 ${s>180?1:0} 1 ${x1} ${y1}Z`;
+}
+function colorOf(i,n){let c=i%PAL.length;if(n>1&&i===n-1&&c===0)c=2;return PAL[c]}
+const setRot=r=>rotG.setAttribute('transform',`rotate(${r})`);
+const indexAt=(r,n)=>Math.floor(((((-r)%360)+360)%360)/(360/n))%n;
+
+$('#dots').innerHTML=Array.from({length:24},(_,i)=>{const[x,y]=pt(105.5,i*15);return`<circle class="dot" cx="${x}" cy="${y}" r="1.9"/>`}).join('');
+
+function drawWheel(){
+  wheelItems=candidates();
+  const n=wheelItems.length;
+  $('#hl').setAttribute('d','');
+  if(!n){
+    $('#slices').innerHTML=`<circle class="empty" r="${R}"/><text class="emptyt" y="-52" text-anchor="middle">후보가 없어요</text>`;
+    return;
+  }
+  const s=360/n,fs=Math.max(6.5,Math.min(11,2*Math.PI*64/n*.72)).toFixed(2);
+  $('#slices').innerHTML=wheelItems.map((m,i)=>{
+    const[bg,fg]=colorOf(i,n),c=(i+.5)*s,label=m.name.length>7?m.name.slice(0,6)+'…':m.name;
+    const left=c>180&&n>1;
+    return`<path data-i="${i}" d="${slicePath(i,n)}" fill="${bg}"/><g transform="rotate(${(left?c+90:c-90).toFixed(3)})"><text x="${left?-91:91}" y="0" text-anchor="${left?'start':'end'}" dominant-baseline="central" font-size="${fs}" fill="${fg}">${esc(label)}</text></g>`;
+  }).join('');
+}
+
+function renderResult(){
+  const n=candidates().length,box=$('#result');
+  if(spinning){
+    box.innerHTML=`<p class="meta">돌림판이 돌아가는 중</p><h2 class="rn idle">무엇이 나올까요…</h2><p class="desc">후보 ${wheelItems.length}개 중 하나가 곧 멈춰요.</p>`;
+    return;
+  }
+  if(pick){
+    box.innerHTML=`<p class="meta"><span class="badge">${esc(pick.cat)}</span>${pick.kcal?`약 ${pick.kcal}kcal`:''}</p>
+<h2 class="rn">${esc(pick.name)}</h2>
+<p class="desc">${pick.desc?esc(pick.desc):'직접 추가한 메뉴예요.'}</p>
+<div class="row">${confirmed?`<p class="ok">오늘은 이걸로 결정! 최근 먹은 메뉴에 넣어 두었어요.</p>`:`<button id="eat" class="btn pri" type="button">이걸로 먹을게요</button>`}<button id="again" class="btn" type="button" ${n?'':'disabled'}>다시 돌리기</button></div>`;
+    return;
+  }
+  box.innerHTML=n
+    ?`<p class="meta">오늘의 한 끼</p><h2 class="rn idle">무엇을 먹을까요?</h2><p class="desc">가운데 돌리기 버튼이나 돌림판을 누르면 후보 ${n}개 중 하나를 골라요.</p>`
+    :`<p class="meta">오늘의 한 끼</p><h2 class="rn idle">후보가 없어요</h2><p class="desc">카테고리를 더 켜거나 최근 메뉴 빼기 개수를 줄여 보세요.</p>`;
+}
+
+function renderControls(){
+  const n=candidates().length,all=prefs.cats.length===CATS.length;
+  $('#cnt').textContent=`후보 ${n}개`;
+  $('#cats').innerHTML=`<button class="chip" type="button" data-cat="전체" aria-pressed="${all}">전체</button>`+
+    CATS.map(c=>`<button class="chip" type="button" data-cat="${c}" aria-pressed="${prefs.cats.includes(c)}">${c}<small>${menus.filter(m=>m.cat===c).length}</small></button>`).join('');
+  $('#excl').innerHTML=EXCL.map(v=>`<button class="chip" type="button" data-n="${v}" aria-pressed="${v===prefs.excludeN}">${v?`최근 ${v}개`:'안 빼기'}</button>`).join('');
+  const shown=recent.slice(0,prefs.excludeN);
+  $('#recent').innerHTML=!prefs.excludeN
+    ?`<p class="hint">최근에 먹은 메뉴도 후보에 그대로 들어가요.</p>`
+    :!shown.length
+      ?`<p class="hint">아직 확정한 메뉴가 없어요. 결과에서 '이걸로 먹을게요'를 누르면 여기에 쌓여요.</p>`
+      :shown.map((r,i)=>`<button class="chip rc" type="button" data-rm="${i}" aria-label="${esc(r.name)} 다시 후보에 넣기">${esc(r.name)}<span aria-hidden="true">✕</span></button>`).join('')+`<button id="clearRecent" class="link" type="button">모두 비우기</button>`;
+  $('#spin').disabled=spinning||!n;
+}
+
+function renderManage(){
+  $('#mcount').textContent=`${menus.length}개`;
+  $('#groups').innerHTML=CATS.map(c=>{
+    const items=menus.filter(m=>m.cat===c);
+    return`<div><h3>${c}<span>${items.length}개</span></h3><div class="chips">${items.length?items.map(m=>`<span class="tag">${esc(m.name)}<button class="del" type="button" data-del="${esc(m.id)}" aria-label="${esc(m.name)} 삭제">✕</button></span>`).join(''):'<p class="hint">메뉴가 없어요.</p>'}</div></div>`;
+  }).join('');
+}
+
+function renderAll(){drawWheel();renderControls();renderResult();renderManage()}
+
+function spin(){
+  if(spinning)return;
+  const items=wheelItems,n=items.length;
+  if(!n)return;
+  const w=Math.floor(rand()*n),s=360/n;
+  const a=(w+.5+(rand()*2-1)*.35)*s;
+  const from=((rot%360)+360)%360;
+  const target=from+360*6+((((-a-from)%360)+360)%360);
+  spinning=true;pick=null;confirmed=false;
+  document.body.classList.add('busy');
+  $('#hl').setAttribute('d','');
+  renderControls();renderResult();
+  const done=()=>{
+    rot=target%360;setRot(rot);spinning=false;
+    document.body.classList.remove('busy');
+    if(indexAt(rot,n)!==w)console.warn('돌림판 위치와 당첨 메뉴가 어긋남',{w,at:indexAt(rot,n)});
+    pick=items[w];
+    $('#hl').setAttribute('d',slicePath(w,n));
+    renderControls();renderResult();
+  };
+  if(RM.matches){done();return}
+  const t0=performance.now(),dur=4600;
+  const step=t=>{
+    const p=Math.min(1,(t-t0)/dur);
+    setRot(from+(target-from)*(1-(1-p)**3));
+    if(p<1)requestAnimationFrame(step);else done();
+  };
+  requestAnimationFrame(step);
+}
+
+const filterChanged=()=>{save(K.prefs,prefs);pick=null;renderAll()};
+
+$('#spin').addEventListener('click',spin);
+$('#wheel').addEventListener('click',spin);
+
+$('#cats').addEventListener('click',e=>{
+  const b=e.target.closest('[data-cat]');if(!b||spinning)return;
+  const c=b.dataset.cat;
+  if(c==='전체')prefs.cats=prefs.cats.length===CATS.length?[]:[...CATS];
+  else prefs.cats=prefs.cats.includes(c)?prefs.cats.filter(x=>x!==c):CATS.filter(x=>x===c||prefs.cats.includes(x));
+  filterChanged();
+});
+$('#excl').addEventListener('click',e=>{
+  const b=e.target.closest('[data-n]');if(!b||spinning)return;
+  prefs.excludeN=+b.dataset.n;filterChanged();
+});
+$('#recent').addEventListener('click',e=>{
+  if(spinning)return;
+  const b=e.target.closest('[data-rm]');
+  if(b)recent.splice(+b.dataset.rm,1);
+  else if(e.target.closest('#clearRecent'))recent=[];
+  else return;
+  save(K.recent,recent);renderAll();
+});
+$('#result').addEventListener('click',e=>{
+  if(spinning)return;
+  if(e.target.closest('#eat')&&pick){
+    recent=[{id:pick.id,name:pick.name,at:Date.now()},...recent.filter(r=>r.id!==pick.id)].slice(0,20);
+    save(K.recent,recent);confirmed=true;renderAll();
+  }else if(e.target.closest('#again')){spin()}
+});
+
+const status=(html,err)=>{const m=$('#mstatus');m.className='msg'+(err?' err':'');m.innerHTML=html};
+$('#fCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('#addForm').addEventListener('submit',e=>{
+  e.preventDefault();if(spinning)return;
+  const name=$('#fName').value.trim(),cat=$('#fCat').value;
+  if(!name){status('메뉴 이름을 적어 주세요.',true);return}
+  if(menus.some(m=>norm(m.name)===norm(name))){status(`‘${esc(name)}’ 메뉴는 이미 있어요.`,true);return}
+  menus.push({id:newId(),name:name.slice(0,20),cat,kcal:toKcal($('#fKcal').value),desc:$('#fDesc').value.trim().slice(0,40)});
+  save(K.menus,menus);
+  status(`‘${esc(name)}’ 메뉴를 ${cat}에 추가했어요.`+(prefs.cats.includes(cat)?'':` 지금은 ${cat} 카테고리가 꺼져 있어서 돌림판에는 보이지 않아요.`));
+  ['#fName','#fKcal','#fDesc'].forEach(s=>$(s).value='');$('#fName').focus();
+  renderAll();
+});
+$('#groups').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b||spinning)return;
+  const idx=menus.findIndex(m=>m.id===b.dataset.del);if(idx<0)return;
+  const [item]=menus.splice(idx,1);
+  lastDel={item,idx};
+  if(pick&&pick.id===item.id)pick=null;
+  save(K.menus,menus);
+  status(`‘${esc(item.name)}’ 메뉴를 지웠어요. <button id="undo" class="btn" type="button">되돌리기</button>`);
+  renderAll();
+});
+$('#mstatus').addEventListener('click',e=>{
+  if(!e.target.closest('#undo')||!lastDel||spinning)return;
+  if(!menus.some(m=>m.id===lastDel.item.id))menus.splice(Math.min(lastDel.idx,menus.length),0,lastDel.item);
+  save(K.menus,menus);
+  status(`‘${esc(lastDel.item.name)}’ 메뉴를 다시 넣었어요.`);
+  lastDel=null;renderAll();
+});
+const resetBtn=`<button id="reset" class="btn" type="button">기본 메뉴로 되돌리기</button>`;
+$('#rconf').addEventListener('click',e=>{
+  if(spinning)return;
+  const box=$('#rconf');
+  if(e.target.closest('#reset')){
+    box.innerHTML=`<span>기본 메뉴 ${DEFAULTS.length}개로 되돌릴까요? 직접 추가한 메뉴는 사라져요.</span><button id="resetYes" class="btn pri" type="button">되돌리기</button><button id="resetNo" class="btn" type="button">취소</button>`;
+    $('#resetYes').focus();
+  }else if(e.target.closest('#resetYes')){
+    menus=DEFAULTS.map(m=>({...m}));save(K.menus,menus);pick=null;lastDel=null;
+    box.innerHTML=resetBtn;status('기본 메뉴로 되돌렸어요.');renderAll();
+  }else if(e.target.closest('#resetNo')){box.innerHTML=resetBtn;$('#reset').focus()}
+});
+
+setRot(rot);
+renderAll();
+}
+</script>
+</body>
+</html>
